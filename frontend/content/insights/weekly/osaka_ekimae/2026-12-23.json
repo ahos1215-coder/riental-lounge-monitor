@@ -1,0 +1,708 @@
+{
+  "analysis_id": "weekly:osaka_ekimae:2026-12-23",
+  "type": "weekly",
+  "store": "osaka_ekimae",
+  "generated_at": "2026-12-22T21:30:07.337425+00:00",
+  "period": {
+    "start": "2026-12-16T00:00:00+09:00",
+    "end": "2026-12-23T04:59:00+09:00"
+  },
+  "raw_fetch_period": {
+    "start": "2026-12-14T15:25:12.812418+00:00",
+    "end": "2026-12-22T19:55:22.530232+00:00"
+  },
+  "params": {
+    "threshold": 0.4,
+    "min_duration_minutes": 60,
+    "ideal": 0.7,
+    "gender_weight": 1.5,
+    "occupancy_baseline": 243.04999999999995
+  },
+  "metrics": {
+    "points_used": 828,
+    "baseline_p95_total": 243.04999999999995,
+    "reliability_score": 1.0
+  },
+  "metric_interpretations": {
+    "daily_avg_count": 118.3,
+    "volume_label": "\u5e73\u5e38",
+    "baseline_label": "\u5927\u578b\u5e97\u30ec\u30d9\u30eb",
+    "period_days": 7
+  },
+  "windows": [
+    {
+      "start": "2026-12-16T12:45:13.791591+00:00",
+      "end": "2026-12-16T17:40:14.654134+00:00",
+      "duration_minutes": 295.0143757166667,
+      "avg_score": 0.4966056367002675
+    },
+    {
+      "start": "2026-12-17T12:40:47.986922+00:00",
+      "end": "2026-12-17T15:00:50.207010+00:00",
+      "duration_minutes": 140.03700146666668,
+      "avg_score": 0.5386999978718726
+    },
+    {
+      "start": "2026-12-18T11:45:11.430348+00:00",
+      "end": "2026-12-18T19:45:11.590028+00:00",
+      "duration_minutes": 480.0026613333333,
+      "avg_score": 0.69486359982779
+    },
+    {
+      "start": "2026-12-19T11:40:47.467435+00:00",
+      "end": "2026-12-19T19:55:08.133948+00:00",
+      "duration_minutes": 494.34444188333333,
+      "avg_score": 0.8808681341287802
+    },
+    {
+      "start": "2026-12-20T11:50:51.503810+00:00",
+      "end": "2026-12-20T17:45:10.502248+00:00",
+      "duration_minutes": 354.3166406333333,
+      "avg_score": 0.6538924971346285
+    },
+    {
+      "start": "2026-12-21T13:20:46.427828+00:00",
+      "end": "2026-12-21T17:20:13.217526+00:00",
+      "duration_minutes": 239.44649496666668,
+      "avg_score": 0.49867961996565763
+    },
+    {
+      "start": "2026-12-22T11:50:49.012328+00:00",
+      "end": "2026-12-22T17:25:08.725950+00:00",
+      "duration_minutes": 334.32856036666664,
+      "avg_score": 0.5638006419738575
+    }
+  ],
+  "top_windows": [
+    {
+      "start": "2026-12-19T11:40:47.467435+00:00",
+      "end": "2026-12-19T19:55:08.133948+00:00",
+      "duration_minutes": 494.34444188333333,
+      "avg_score": 0.8808681341287802
+    },
+    {
+      "start": "2026-12-18T11:45:11.430348+00:00",
+      "end": "2026-12-18T19:45:11.590028+00:00",
+      "duration_minutes": 480.0026613333333,
+      "avg_score": 0.69486359982779
+    },
+    {
+      "start": "2026-12-20T11:50:51.503810+00:00",
+      "end": "2026-12-20T17:45:10.502248+00:00",
+      "duration_minutes": 354.3166406333333,
+      "avg_score": 0.6538924971346285
+    }
+  ],
+  "day_hour_heatmap": {
+    "cells": [
+      {
+        "day": 0,
+        "hour": 19,
+        "avg_occupancy": 0.0357,
+        "avg_female_ratio": 0.9444,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 20,
+        "avg_occupancy": 0.0854,
+        "avg_female_ratio": 0.5729,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 21,
+        "avg_occupancy": 0.2427,
+        "avg_female_ratio": 0.5352,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 22,
+        "avg_occupancy": 0.4324,
+        "avg_female_ratio": 0.5267,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 23,
+        "avg_occupancy": 0.54,
+        "avg_female_ratio": 0.5089,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 0,
+        "avg_occupancy": 0.4937,
+        "avg_female_ratio": 0.4799,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 1,
+        "avg_occupancy": 0.5085,
+        "avg_female_ratio": 0.4641,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 2,
+        "avg_occupancy": 0.3898,
+        "avg_female_ratio": 0.4893,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 3,
+        "avg_occupancy": 0.3391,
+        "avg_female_ratio": 0.4944,
+        "sample_count": 12
+      },
+      {
+        "day": 0,
+        "hour": 4,
+        "avg_occupancy": 0.2712,
+        "avg_female_ratio": 0.4891,
+        "sample_count": 12
+      },
+      {
+        "day": 1,
+        "hour": 19,
+        "avg_occupancy": 0.0815,
+        "avg_female_ratio": 0.8219,
+        "sample_count": 10
+      },
+      {
+        "day": 1,
+        "hour": 20,
+        "avg_occupancy": 0.3051,
+        "avg_female_ratio": 0.5916,
+        "sample_count": 12
+      },
+      {
+        "day": 1,
+        "hour": 21,
+        "avg_occupancy": 0.5871,
+        "avg_female_ratio": 0.5514,
+        "sample_count": 10
+      },
+      {
+        "day": 1,
+        "hour": 22,
+        "avg_occupancy": 0.7084,
+        "avg_female_ratio": 0.5175,
+        "sample_count": 11
+      },
+      {
+        "day": 1,
+        "hour": 23,
+        "avg_occupancy": 0.6484,
+        "avg_female_ratio": 0.5034,
+        "sample_count": 10
+      },
+      {
+        "day": 1,
+        "hour": 0,
+        "avg_occupancy": 0.4992,
+        "avg_female_ratio": 0.4883,
+        "sample_count": 12
+      },
+      {
+        "day": 1,
+        "hour": 1,
+        "avg_occupancy": 0.4797,
+        "avg_female_ratio": 0.4488,
+        "sample_count": 12
+      },
+      {
+        "day": 1,
+        "hour": 2,
+        "avg_occupancy": 0.4159,
+        "avg_female_ratio": 0.4989,
+        "sample_count": 12
+      },
+      {
+        "day": 1,
+        "hour": 3,
+        "avg_occupancy": 0.3543,
+        "avg_female_ratio": 0.4858,
+        "sample_count": 9
+      },
+      {
+        "day": 1,
+        "hour": 4,
+        "avg_occupancy": 0.301,
+        "avg_female_ratio": 0.4539,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 19,
+        "avg_occupancy": 0.0874,
+        "avg_female_ratio": 0.749,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 20,
+        "avg_occupancy": 0.1752,
+        "avg_female_ratio": 0.6547,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 21,
+        "avg_occupancy": 0.346,
+        "avg_female_ratio": 0.5558,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 22,
+        "avg_occupancy": 0.5825,
+        "avg_female_ratio": 0.5902,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 23,
+        "avg_occupancy": 0.5232,
+        "avg_female_ratio": 0.6157,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 0,
+        "avg_occupancy": 0.4512,
+        "avg_female_ratio": 0.5233,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 1,
+        "avg_occupancy": 0.478,
+        "avg_female_ratio": 0.5203,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 2,
+        "avg_occupancy": 0.4279,
+        "avg_female_ratio": 0.4972,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 3,
+        "avg_occupancy": 0.3394,
+        "avg_female_ratio": 0.53,
+        "sample_count": 12
+      },
+      {
+        "day": 2,
+        "hour": 4,
+        "avg_occupancy": 0.2513,
+        "avg_female_ratio": 0.5537,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 19,
+        "avg_occupancy": 0.0967,
+        "avg_female_ratio": 0.7125,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 20,
+        "avg_occupancy": 0.1731,
+        "avg_female_ratio": 0.6594,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 21,
+        "avg_occupancy": 0.3724,
+        "avg_female_ratio": 0.5296,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 22,
+        "avg_occupancy": 0.6302,
+        "avg_female_ratio": 0.4814,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 23,
+        "avg_occupancy": 0.4828,
+        "avg_female_ratio": 0.4812,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 0,
+        "avg_occupancy": 0.3672,
+        "avg_female_ratio": 0.5201,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 1,
+        "avg_occupancy": 0.3381,
+        "avg_female_ratio": 0.5108,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 2,
+        "avg_occupancy": 0.265,
+        "avg_female_ratio": 0.5169,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 3,
+        "avg_occupancy": 0.2129,
+        "avg_female_ratio": 0.5526,
+        "sample_count": 12
+      },
+      {
+        "day": 3,
+        "hour": 4,
+        "avg_occupancy": 0.1347,
+        "avg_female_ratio": 0.5805,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 19,
+        "avg_occupancy": 0.1663,
+        "avg_female_ratio": 0.6171,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 20,
+        "avg_occupancy": 0.3682,
+        "avg_female_ratio": 0.6594,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 21,
+        "avg_occupancy": 0.5561,
+        "avg_female_ratio": 0.6256,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 22,
+        "avg_occupancy": 0.706,
+        "avg_female_ratio": 0.535,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 23,
+        "avg_occupancy": 0.8548,
+        "avg_female_ratio": 0.4805,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 0,
+        "avg_occupancy": 0.8105,
+        "avg_female_ratio": 0.5097,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 1,
+        "avg_occupancy": 0.8757,
+        "avg_female_ratio": 0.4673,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 2,
+        "avg_occupancy": 0.7217,
+        "avg_female_ratio": 0.4388,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 3,
+        "avg_occupancy": 0.5479,
+        "avg_female_ratio": 0.5162,
+        "sample_count": 12
+      },
+      {
+        "day": 4,
+        "hour": 4,
+        "avg_occupancy": 0.4941,
+        "avg_female_ratio": 0.5379,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 19,
+        "avg_occupancy": 0.1522,
+        "avg_female_ratio": 0.4896,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 20,
+        "avg_occupancy": 0.3724,
+        "avg_female_ratio": 0.4792,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 21,
+        "avg_occupancy": 0.6902,
+        "avg_female_ratio": 0.5012,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 22,
+        "avg_occupancy": 0.9821,
+        "avg_female_ratio": 0.4868,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 23,
+        "avg_occupancy": 0.9983,
+        "avg_female_ratio": 0.524,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 0,
+        "avg_occupancy": 1.0,
+        "avg_female_ratio": 0.5104,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 1,
+        "avg_occupancy": 1.0,
+        "avg_female_ratio": 0.5027,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 2,
+        "avg_occupancy": 0.9883,
+        "avg_female_ratio": 0.4947,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 3,
+        "avg_occupancy": 0.8541,
+        "avg_female_ratio": 0.5001,
+        "sample_count": 12
+      },
+      {
+        "day": 5,
+        "hour": 4,
+        "avg_occupancy": 0.6761,
+        "avg_female_ratio": 0.5735,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 19,
+        "avg_occupancy": 0.1488,
+        "avg_female_ratio": 0.5647,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 20,
+        "avg_occupancy": 0.3233,
+        "avg_female_ratio": 0.5612,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 21,
+        "avg_occupancy": 0.5693,
+        "avg_female_ratio": 0.5518,
+        "sample_count": 11
+      },
+      {
+        "day": 6,
+        "hour": 22,
+        "avg_occupancy": 0.768,
+        "avg_female_ratio": 0.4953,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 23,
+        "avg_occupancy": 0.708,
+        "avg_female_ratio": 0.4881,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 0,
+        "avg_occupancy": 0.6766,
+        "avg_female_ratio": 0.5515,
+        "sample_count": 11
+      },
+      {
+        "day": 6,
+        "hour": 1,
+        "avg_occupancy": 0.6703,
+        "avg_female_ratio": 0.5715,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 2,
+        "avg_occupancy": 0.529,
+        "avg_female_ratio": 0.5819,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 3,
+        "avg_occupancy": 0.406,
+        "avg_female_ratio": 0.5276,
+        "sample_count": 12
+      },
+      {
+        "day": 6,
+        "hour": 4,
+        "avg_occupancy": 0.2352,
+        "avg_female_ratio": 0.6477,
+        "sample_count": 12
+      }
+    ],
+    "hour_range": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "day_labels_ja": [
+      "\u6708",
+      "\u706b",
+      "\u6c34",
+      "\u6728",
+      "\u91d1",
+      "\u571f",
+      "\u65e5"
+    ],
+    "max_avg_occupancy": 1.0
+  },
+  "next_week_recommendations": [
+    {
+      "day": 5,
+      "day_label_ja": "\u571f",
+      "hour": 0,
+      "hour_label": "00:00-01:00",
+      "avg_occupancy": 1.0,
+      "avg_female_ratio": 0.5104
+    },
+    {
+      "day": 5,
+      "day_label_ja": "\u571f",
+      "hour": 1,
+      "hour_label": "01:00-02:00",
+      "avg_occupancy": 1.0,
+      "avg_female_ratio": 0.5027
+    },
+    {
+      "day": 5,
+      "day_label_ja": "\u571f",
+      "hour": 23,
+      "hour_label": "23:00-00:00",
+      "avg_occupancy": 0.9983,
+      "avg_female_ratio": 0.524
+    }
+  ],
+  "daily_summary": [
+    {
+      "date": "2026-12-16",
+      "day_label_ja": "\u6c34",
+      "avg_occupancy": 0.3662,
+      "peak_occupancy": 0.6295,
+      "avg_female_ratio": 0.579,
+      "sample_count": 120,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-17",
+      "day_label_ja": "\u6728",
+      "avg_occupancy": 0.3073,
+      "peak_occupancy": 0.683,
+      "avg_female_ratio": 0.5545,
+      "sample_count": 120,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-18",
+      "day_label_ja": "\u91d1",
+      "avg_occupancy": 0.6101,
+      "peak_occupancy": 0.9175,
+      "avg_female_ratio": 0.5387,
+      "sample_count": 120,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-19",
+      "day_label_ja": "\u571f",
+      "avg_occupancy": 0.7714,
+      "peak_occupancy": 1.0,
+      "avg_female_ratio": 0.5062,
+      "sample_count": 120,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-20",
+      "day_label_ja": "\u65e5",
+      "avg_occupancy": 0.5014,
+      "peak_occupancy": 0.8146,
+      "avg_female_ratio": 0.5542,
+      "sample_count": 118,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-21",
+      "day_label_ja": "\u6708",
+      "avg_occupancy": 0.3338,
+      "peak_occupancy": 0.5842,
+      "avg_female_ratio": 0.5505,
+      "sample_count": 120,
+      "low_sample": false
+    },
+    {
+      "date": "2026-12-22",
+      "day_label_ja": "\u706b",
+      "avg_occupancy": 0.4378,
+      "peak_occupancy": 0.7282,
+      "avg_female_ratio": 0.5328,
+      "sample_count": 110,
+      "low_sample": false
+    }
+  ],
+  "last_week_summary": "\u5148\u9031\u306f\u9031\u672b\u306b\u304b\u3051\u3066\u6765\u5e97\u8005\u304c\u5897\u3048\u3001\u7279\u306b\u571f\u66dc\u65e5\u306f\u5927\u5909\u6df7\u96d1\u304c\u898b\u3089\u308c\u307e\u3057\u305f\u3002\n- \u91d1\u66dc\u65e5\u306f\u5e73\u5747\u3057\u3066\u6df7\u307f\u3084\u3059\u3044\u50be\u5411\u3067\u3057\u305f\u3002\n- \u571f\u66dc\u65e5\u306f\u7d42\u65e5\u975e\u5e38\u306b\u6df7\u96d1\u3057\u3001\u30d4\u30fc\u30af\u6642\u306f\u307b\u307c\u6e80\u5e2d\u306e\u72b6\u614b\u304c\u7d9a\u304d\u307e\u3057\u305f\u3002\n- \u5e73\u65e5\uff08\u6708\u66dc\u30fb\u6c34\u66dc\u306a\u3069\uff09\u306f\u3001\u6bd4\u8f03\u7684\u3086\u3068\u308a\u3092\u6301\u3063\u3066\u904e\u3054\u305b\u308b\u6642\u9593\u5e2f\u304c\u898b\u3089\u308c\u307e\u3057\u305f\u3002",
+  "next_week_forecast": "\u6765\u9031\u3082\u9031\u672b\u3092\u4e2d\u5fc3\u306b\u6df7\u96d1\u304c\u4e88\u6e2c\u3055\u308c\u3001\u7279\u306b\u571f\u66dc\u65e5\u306e\u591c\u306f\u8cd1\u308f\u3044\u305d\u3046\u3067\u3059\u3002\n- \u571f\u66dc\u65e5\u306f\u65e9\u3044\u6642\u9593\u5e2f\u304b\u3089\u6df7\u307f\u59cb\u3081\u3001\u7d42\u65e5\u6df7\u96d1\u304c\u4e88\u60f3\u3055\u308c\u307e\u3059\u3002\n- \u91d1\u66dc\u65e5\u306f\u5e73\u5747\u3057\u3066\u9ad8\u3044\u6df7\u96d1\u7387\u304c\u63a8\u6e2c\u3055\u308c\u307e\u3059\u3002\n- \u5e73\u65e5\u306e\u4e2d\u3067\u306f\u3001\u6728\u66dc\u65e5\u3084\u706b\u66dc\u65e5\u306a\u3069\u3001\u6bd4\u8f03\u7684\u843d\u3061\u7740\u3044\u3066\u904e\u3054\u305b\u308b\u6642\u9593\u5e2f\u306b\u306a\u308a\u305d\u3046\u3067\u3059\u3002",
+  "ai_commentary": "\u5148\u9031\u306f\u9031\u672b\u306b\u304b\u3051\u3066\u6765\u5e97\u8005\u304c\u5897\u3048\u3001\u7279\u306b\u571f\u66dc\u65e5\u306f\u5927\u5909\u6df7\u96d1\u304c\u898b\u3089\u308c\u307e\u3057\u305f\u3002\n- \u91d1\u66dc\u65e5\u306f\u5e73\u5747\u3057\u3066\u6df7\u307f\u3084\u3059\u3044\u50be\u5411\u3067\u3057\u305f\u3002\n- \u571f\u66dc\u65e5\u306f\u7d42\u65e5\u975e\u5e38\u306b\u6df7\u96d1\u3057\u3001\u30d4\u30fc\u30af\u6642\u306f\u307b\u307c\u6e80\u5e2d\u306e\u72b6\u614b\u304c\u7d9a\u304d\u307e\u3057\u305f\u3002\n- \u5e73\u65e5\uff08\u6708\u66dc\u30fb\u6c34\u66dc\u306a\u3069\uff09\u306f\u3001\u6bd4\u8f03\u7684\u3086\u3068\u308a\u3092\u6301\u3063\u3066\u904e\u3054\u305b\u308b\u6642\u9593\u5e2f\u304c\u898b\u3089\u308c\u307e\u3057\u305f\u3002\n\n\u6765\u9031\u3082\u9031\u672b\u3092\u4e2d\u5fc3\u306b\u6df7\u96d1\u304c\u4e88\u6e2c\u3055\u308c\u3001\u7279\u306b\u571f\u66dc\u65e5\u306e\u591c\u306f\u8cd1\u308f\u3044\u305d\u3046\u3067\u3059\u3002\n- \u571f\u66dc\u65e5\u306f\u65e9\u3044\u6642\u9593\u5e2f\u304b\u3089\u6df7\u307f\u59cb\u3081\u3001\u7d42\u65e5\u6df7\u96d1\u304c\u4e88\u60f3\u3055\u308c\u307e\u3059\u3002\n- \u91d1\u66dc\u65e5\u306f\u5e73\u5747\u3057\u3066\u9ad8\u3044\u6df7\u96d1\u7387\u304c\u63a8\u6e2c\u3055\u308c\u307e\u3059\u3002\n- \u5e73\u65e5\u306e\u4e2d\u3067\u306f\u3001\u6728\u66dc\u65e5\u3084\u706b\u66dc\u65e5\u306a\u3069\u3001\u6bd4\u8f03\u7684\u843d\u3061\u7740\u3044\u3066\u904e\u3054\u305b\u308b\u6642\u9593\u5e2f\u306b\u306a\u308a\u305d\u3046\u3067\u3059\u3002",
+  "commentary_generated_at": "2026-12-22T21:30:07.337425+00:00",
+  "commentary_carry_over_count": 0
+}
