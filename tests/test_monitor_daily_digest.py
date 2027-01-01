@@ -213,7 +213,7 @@ class Test項目ごとの独立性:
 
         # 見出しは必ず残る（何も届かないより「全部取れませんでした」が届くほうが遥かに良い）。
         assert "【めぐりび 朝の点検】2026-09-18" in body
-        assert "※14:00 までに届かない日は、この通知自体の異常です。" in body
+        assert "※18:00 までに届かない日は、この通知自体の異常です。" in body
         # 各項目が独立に落ちている（1つの失敗が他を巻き込んでいない）。
         # サイトだけは「取得失敗」ではなく ❌ 到達できません と出す。/healthz は
         # 設計上つねに 200 を返すので、非200・到達不能は「確認できなかった」ではなく
@@ -465,27 +465,31 @@ class Test状態の項目:
 # 5. 期限つきリスク（30日フィルタ）
 # --------------------------------------------------------------------------- #
 class Test期限:
-    def test_出典の3件を定数で持つ(self) -> None:
-        """docs/FAILURE_MAP.md の「固定日付のリスク」と同じ3件（定数の番犬）。"""
-        assert [iso for _label, iso in dd.DEADLINES] == ["2026-11-20", "2026-12-31", "2027-01-01"]
+    def test_出典の2件を定数で持つ(self) -> None:
+        """docs/FAILURE_MAP.md の「固定日付のリスク」と同じ2件（定数の番犬）。"""
+        assert [iso for _label, iso in dd.DEADLINES] == ["2027-12-31", "2027-01-01"]
 
     def test_解決済みのNode20は載せない(self) -> None:
         """2026-09-26 に package.json で固定して解消済み。残すと 10/1 以降「🔴 超過」と嘘をつく。"""
         assert all("Node.js 20" not in label for label, _iso in dd.DEADLINES)
 
-    def test_31日先は出さない(self) -> None:
-        due = dd.parse_ymd("2026-11-20")
+    # 以下3本は境界の動きだけを見る。実際の期限は毎年動くので、固定の1件に差し替えて確かめる。
+    def test_31日先は出さない(self, monkeypatch) -> None:
+        monkeypatch.setattr(dd, "DEADLINES", (("テスト用の期限", "2026-12-31"),))
+        due = dd.parse_ymd("2026-12-31")
         assert dd.section_deadlines(due - timedelta(days=31)) == []
 
-    def test_30日先は出す(self) -> None:
-        due = dd.parse_ymd("2026-11-20")
+    def test_30日先は出す(self, monkeypatch) -> None:
+        monkeypatch.setattr(dd, "DEADLINES", (("テスト用の期限", "2026-12-31"),))
+        due = dd.parse_ymd("2026-12-31")
         lines = dd.section_deadlines(due - timedelta(days=30))
         assert len(lines) == 1
         assert "まで30日" in lines[0]
 
-    def test_期限切れは黙らせない(self) -> None:
+    def test_期限切れは黙らせない(self, monkeypatch) -> None:
         """過ぎた瞬間に消えると「予告を受けたが何もしなかった」型の再発そのものになる。"""
-        due = dd.parse_ymd("2026-11-20")
+        monkeypatch.setattr(dd, "DEADLINES", (("テスト用の期限", "2026-12-31"),))
+        due = dd.parse_ymd("2026-12-31")
         lines = dd.section_deadlines(due + timedelta(days=3))
         assert "🔴" in lines[0]
         assert "3日超過" in lines[0]
@@ -690,7 +694,7 @@ class Testワークフロー:
     def test_運用ルールを冒頭に書いてある(self) -> None:
         """「来ないこと」に気づくための基準がファイルに無いと、仕組みが成立しない。"""
         header = "\n".join(WORKFLOW.read_text(encoding="utf-8").splitlines()[:40])
-        assert "14:00" in header
+        assert "18:00" in header
 
     def test_スクリプトが読むenvを全部渡す(self) -> None:
         """1つ渡し忘れると、その項目だけ静かに「未設定」になって気付けない。"""

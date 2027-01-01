@@ -936,6 +936,29 @@ def _paired_means(per_store: dict[str, dict]) -> tuple[float | None, float | Non
     return round(sum(a for a, _ in pairs) / n, 2), round(sum(b for _, b in pairs) / n, 2), n
 
 
+def _baseline_comparison(
+    *,
+    overall: float | None,
+    overall_baseline: float | None,
+    paired_live: float | None,
+    paired_baseline: float | None,
+    paired_stores: int | None,
+    stores_scored: int,
+) -> tuple[float | None, float | None]:
+    """艦隊の勝敗判定に使う (ML, baseline) を返す。判定してはいけない夜は (None, None)。
+
+    paired は店の集合こそ揃うが、先週が欠測の店が多い夜は「艦隊」ではなく一部の店の勝敗になる。
+    2026-11-05 の夜は 7日前（10/29）にオリエンタル37店の logs が無く、相席屋5店だけの 5.94 vs 2.8 で
+    「fleet ML lost」としてジョブを落とした（今夜の精度ではなく、先週の収集停止を数えただけの偽の失敗）。
+    採点できた店の 9割以上が対になっている夜だけ判定する（COVERAGE_MIN_RATIO と同じ線）。
+    paired を持たない呼び方は従来どおり overall 同士で比べる。"""
+    if paired_live is None or paired_baseline is None:
+        return overall, overall_baseline
+    if paired_stores is not None and paired_stores < stores_scored * COVERAGE_MIN_RATIO:
+        return None, None
+    return paired_live, paired_baseline
+
+
 def _collect_accuracy_alerts(
     *,
     overall: float | None,
@@ -945,6 +968,7 @@ def _collect_accuracy_alerts(
     stores_scored: int,
     paired_live: float | None = None,
     paired_baseline: float | None = None,
+    paired_stores: int | None = None,
     loss_tolerance: float = 0.0,
 ) -> tuple[list[str], bool]:
     """Act（PDCA を閉じる）: 本番劣化のアラート文面と、カバレッジ失敗かどうかを返す。
@@ -954,10 +978,14 @@ def _collect_accuracy_alerts(
     loss_tolerance(比率)を超えて負けたときだけアラートにする（既定 0 ＝従来どおり）。
     """
     alerts: list[str] = []
-    if paired_live is not None and paired_baseline is not None:
-        cmp_live, cmp_base = paired_live, paired_baseline
-    else:
-        cmp_live, cmp_base = overall, overall_baseline
+    cmp_live, cmp_base = _baseline_comparison(
+        overall=overall,
+        overall_baseline=overall_baseline,
+        paired_live=paired_live,
+        paired_baseline=paired_baseline,
+        paired_stores=paired_stores,
+        stores_scored=stores_scored,
+    )
     if _baseline_loss(cmp_live, cmp_base, loss_tolerance):
         alerts.append(f"ML is NOT beating the naive baseline in production (live MAE {cmp_live} vs naive {cmp_base}).")
     # 汚染夜は「直近の中央値」からも除外する（さもないと汚染された過去夜が
@@ -1354,6 +1382,7 @@ def main() -> int:
         stores_scored=stores_scored,
         paired_live=paired_live,
         paired_baseline=paired_baseline,
+        paired_stores=paired_n,
         loss_tolerance=loss_tol,
     )
 
@@ -1385,10 +1414,20 @@ def main() -> int:
 
     # 艦隊 ML がナイーブ・ベースラインに負けた夜はジョブを RED にして notify-on-failure を
     # 発火させる（Act 断線の修理）。ACCURACY_FAIL_ON_BASELINE_LOSS=0 で無効化可。
-    if paired_live is not None and paired_baseline is not None:
-        baseline_loss = _baseline_loss(paired_live, paired_baseline, loss_tol)
-    else:
-        baseline_loss = _baseline_loss(overall, overall_baseline, loss_tol)
+    cmp_live, cmp_baseline = _baseline_comparison(
+        overall=overall,
+        overall_baseline=overall_baseline,
+        paired_live=paired_live,
+        paired_baseline=paired_baseline,
+        paired_stores=paired_n,
+        stores_scored=stores_scored,
+    )
+    if cmp_live is None and paired_n:
+        print(
+            f"::notice title=score: baseline not judged::night {night_date}: only {paired_n}/{stores_scored} stores "
+            "have last week's actuals, so the fleet win/loss against the baseline is not judged."
+        )
+    baseline_loss = _baseline_loss(cmp_live, cmp_baseline, loss_tol)
     fail_on_loss = os.environ.get("ACCURACY_FAIL_ON_BASELINE_LOSS", "1").strip() == "1"
 
     if coverage_failure:

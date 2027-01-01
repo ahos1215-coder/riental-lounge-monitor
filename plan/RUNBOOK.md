@@ -1,5 +1,6 @@
 # RUNBOOK
-Last updated: 2026-09-18（監査の実測合わせ: `site-down-watch.yml` は30分毎ではなく毎時 :17 で、判定は
+Last updated: 2026-11-09（ダイジェストの到着基準を 14:00 から 18:00 に）
+2026-09-18（監査の実測合わせ: `site-down-watch.yml` は30分毎ではなく毎時 :17 で、判定は
 「200 かつ ok:true かつ rows 非空」／Troubleshooting の402項に「名前解決失敗も Supabase 停止の一形態」を追記／
 監視一覧に `ops-daily-digest.yml`（別班が新設中）と「14:00 JST までに来なければダイジェスト自体の異常」の運用ルール／
 「一次信号にはゲートを付けない・反響9本は Supabase 停止中だけ抑制」の設計を1段落／GHA cron の実測発火率を併記）
@@ -143,7 +144,7 @@ npm run dev
 | 収集の生存監視 | `0 */2 * * *`（2時間毎。**実測発火率 43〜65%**＝半分前後しか走らない） | `check-collection-heartbeat.yml` |
 | ブレンド重み凍結の hash 不変監視 | `23 */6 * * *`（6時間毎。実測発火率 96%） | `check-blend-weights-freeze.yml` |
 | **サイト停止の外形監視**（利用者と同じ公開 `/api/range` を認証なしで叩き、「200 かつ本文 `ok:true` かつ `rows` 非空」でなければ60秒後に再試行、2回連続で異常なら赤） | `17 * * * *`（毎時 :17。**実測発火率 24%**＝平均4回に1回しか走らない。2026-09-09 の新設時は30分毎だったが同日中に毎時へ変更） | `site-down-watch.yml`（2026-09-09 新設。`docs/INCIDENT_2026-09-05_SUPABASE_QUOTA.md`） |
-| **毎朝1通の運用ダイジェスト**（別班が 2026-09-18 に新設中。**実在はコミット後に `.github/workflows/` で確認**） | 日次（JST 朝。日次 cron は欠落しないが予定時刻から1.5〜5時間遅れる） | `ops-daily-digest.yml` — **運用ルール: 毎朝1通、来るのが正常。14:00 JST までに来なければダイジェスト自体の異常**（GHA が止まっている／Secrets 切れ／通知経路の死）として扱い、その日のうちに Actions の run 履歴を見る |
+| **毎朝1通の運用ダイジェスト**（別班が 2026-09-18 に新設中。**実在はコミット後に `.github/workflows/` で確認**） | 日次（JST 朝。日次 cron は欠落しないが予定時刻から1.5〜5時間遅れる） | `ops-daily-digest.yml` — **運用ルール: 毎日1通、来るのが正常。18:00 JST までに来なければダイジェスト自体の異常**（2026-11-09 に 14:00 から変更。実測の発火は JST 14:27〜15:37）（GHA が止まっている／Secrets 切れ／通知経路の死）として扱い、その日のうちに Actions の run 履歴を見る |
 | logs バックアップ / 古いログ削除 | 週次 / 手動 | `backup-logs.yml` / `cleanup-old-logs.yml` |
 | Blog CI / Python CI | push / PR（schedule なし） | `blog-ci.yml` / `python-ci.yml` |
 | E2E テスト | PR + dispatch | `e2e.yml` |

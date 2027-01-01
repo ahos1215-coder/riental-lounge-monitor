@@ -5,6 +5,8 @@
   - 2026-10-30 の夜はオリエンタル37店の logs が無く、相席屋5店だけが採点された。これが
     accuracy/scores/20261030.json と summary.json に載り、/api/forecast_accuracy が「直近夜5店」を返した。
   - 2026-10-13 の夜は live 7.61 vs baseline 7.59（+0.3%）でジョブが落ちた（ノイズ）。
+  - 2026-11-05 の夜は 7日前の logs が相席屋5店にしか無く、その5店だけで「艦隊の負け」と判定されて
+    ジョブが落ちた（先週の収集停止が1週間後に偽の失敗として出た）。
 """
 
 from __future__ import annotations
@@ -110,6 +112,39 @@ def test_勝敗は両方を持つ店だけで比べる_先週が欠測の店に�
     # 旧: overall=15.5 vs overall_baseline=5.0（A のみ）→ 偽の負け。新: paired 1 vs 5 → 勝ち。
     code, _puts, _night = _run_main(monkeypatch, {"a": (49.0, 44.0), "b": (20.0, None)})
     assert code == 0
+
+
+def test_先週の実測がほとんど無い夜は艦隊の勝敗を判定しない(monkeypatch):
+    # 2026-11-05 の再現: 全店採点できるが、先週の実測があるのは2店だけ。その2店では ML が大負け
+    # （ML誤差40 vs 先週誤差2）。これを艦隊の負けとして落とさない。正規パスには保存する。
+    stores = {f"s{i}": (10.0, None) for i in range(8)}
+    stores.update({"ay_a": (10.0, 12.0), "ay_b": (10.0, 12.0)})
+    code, puts, night = _run_main(monkeypatch, stores)
+    assert code == 0
+    assert f"accuracy/scores/{night}.json" in puts
+
+
+def test_9割以上が対になっていれば負けは従来どおり失敗にする(monkeypatch):
+    stores = {f"s{i}": (10.0, 12.0) for i in range(9)}
+    stores["s9"] = (10.0, None)
+    code, _puts, _night = _run_main(monkeypatch, stores)
+    assert code == 1
+
+
+def test_対が少ない夜はアラート文面にも負けを書かない():
+    alerts, coverage_failure = sf._collect_accuracy_alerts(
+        overall=6.99,
+        overall_baseline=2.8,
+        summary_nights=[{"night_date": "20261105", "overall_live_mae": 6.99}],
+        expected=42,
+        stores_scored=42,
+        paired_live=5.94,
+        paired_baseline=2.8,
+        paired_stores=5,
+        loss_tolerance=0.05,
+    )
+    assert alerts == []
+    assert coverage_failure is False
 
 
 @pytest.mark.parametrize(
