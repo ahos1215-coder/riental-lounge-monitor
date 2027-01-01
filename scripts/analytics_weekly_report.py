@@ -124,6 +124,19 @@ CLOSED_STORE_SLUGS = frozenset({"ay_niigata", "sapporo_ag"})
 # report は noindex（frontend/src/app/reports/daily・weekly/[store_slug]/page.tsx）なので対象外。
 QUALIFIED_PAGE_CATEGORIES = frozenset({"home", "store", "area", "stores", "blog"})
 
+# digest の本文で「実際の利用」として見る国（GA4 の country ディメンションの値）。
+# 小規模サイトなので、海外のデータセンターから来る機械的アクセス（滞在1秒未満・エンゲージメント0）が
+# 数件まとまるだけで全体の増減率が数倍に振れ、週報が偽の急増を報告した（2026-11 に全体の約半分が
+# これだった週がある）。全体の数字は「参考」行と保存 JSON の ga4.totals に残す。
+PRIMARY_COUNTRY = "Japan"
+
+# PC の検索クリックを「不自然」と注記する下限（クリック数かつ CTR の両方を満たす週）。
+# 普段ほぼゼロの PC クリックが特定の数日に集中し、2ページ目以降の順位なのに表示の半分近くが
+# クリックされ、GA4 には対応する流入が無い週があった（本人の検索確認か自動クリックとみられ、
+# 検索クリックの伸びの正体がこれだった）。
+SUSPICIOUS_PC_CLICKS = 5
+SUSPICIOUS_PC_CTR = 0.2
+
 FRIENDLY_SETUP_HINT = (
     "[analytics] 週次アナリティクスの認証情報が見つかりません（未セットアップ）。\n"
     "  このスクリプトは設定が完了するまで安全に何もしません（正常終了）。\n"
@@ -280,8 +293,12 @@ def top_growth(cur_list, prev_list, key_field: str, value_field: str):
 # --------------------------------------------------------------------------
 
 
-def ga4_totals_body(start: str, end: str) -> dict:
-    return {
+def _country_filter(country: str) -> dict:
+    return {"filter": {"fieldName": "country", "stringFilter": {"value": country}}}
+
+
+def ga4_totals_body(start: str, end: str, country: str | None = None) -> dict:
+    body: dict = {
         "dateRanges": [{"startDate": start, "endDate": end}],
         "metrics": [
             {"name": "activeUsers"},
@@ -289,16 +306,24 @@ def ga4_totals_body(start: str, end: str) -> dict:
             {"name": "screenPageViews"},
         ],
     }
+    if country:
+        body["dimensionFilter"] = _country_filter(country)
+    return body
 
 
-def ga4_dim_body(start: str, end: str, dimension: str, metric: str, limit: int = 10) -> dict:
-    return {
+def ga4_dim_body(
+    start: str, end: str, dimension: str, metric: str, limit: int = 10, country: str | None = None
+) -> dict:
+    body: dict = {
         "dateRanges": [{"startDate": start, "endDate": end}],
         "dimensions": [{"name": dimension}],
         "metrics": [{"name": metric}],
         "orderBys": [{"metric": {"metricName": metric}, "desc": True}],
         "limit": limit,
     }
+    if country:
+        body["dimensionFilter"] = _country_filter(country)
+    return body
 
 
 def gsc_body(
@@ -370,6 +395,19 @@ def parse_gsc_rows(resp: dict) -> list[dict]:
             }
         )
     return out
+
+
+def parse_gsc_devices(resp: dict | None) -> dict | None:
+    """dimensions=["device"] を {"MOBILE": {clicks, ...}, "DESKTOP": {...}} へ。
+
+    取得失敗（None）は None のまま返す。空の dict にすると digest に偽の 0 が出る（修正1c と同じ理由）。
+    """
+    if resp is None:
+        return None
+    return {
+        row["key"]: {name: row[name] for name in ("clicks", "impressions", "ctr", "position")}
+        for row in parse_gsc_rows(resp)
+    }
 
 
 def parse_gsc_query_page_rows(resp: dict) -> list[dict]:
@@ -580,47 +618,48 @@ def fetch_metrics(ga4_weeks: WeekWindows, gsc_weeks: WeekWindows, ga4_call, gsc_
     gps, gpe = gsc_weeks.prev_start.isoformat(), gsc_weeks.prev_end.isoformat()
 
     # ---- GA4 ----
-    raw_totals_cur = safe(ga4_call, ga4_totals_body(cs, ce), label="ga4.totals.cur")
-    raw_totals_prev = safe(ga4_call, ga4_totals_body(ps, pe), label="ga4.totals.prev")
-    ga4_totals_cur = parse_ga4_totals(raw_totals_cur) if raw_totals_cur is not None else None
-    ga4_totals_prev = parse_ga4_totals(raw_totals_prev) if raw_totals_prev is not None else None
+    def ga4_view(prefix: str, country: str | None) -> dict:
+        """totals / top_pages / events / channels を1組取る（country を渡すとその国だけ）。"""
 
-    top_pages_cur = [
-        {"path": k, "views": v}
-        for k, v in parse_ga4_rows(
-            safe(ga4_call, ga4_dim_body(cs, ce, "pagePath", "screenPageViews", 10), label="ga4.pages.cur")
-        )
-    ]
-    top_pages_prev = [
-        {"path": k, "views": v}
-        for k, v in parse_ga4_rows(
-            safe(ga4_call, ga4_dim_body(ps, pe, "pagePath", "screenPageViews", 10), label="ga4.pages.prev")
-        )
-    ]
+        def totals(start: str, end: str, which: str) -> dict | None:
+            raw = safe(ga4_call, ga4_totals_body(start, end, country), label=f"{prefix}.totals.{which}")
+            return parse_ga4_totals(raw) if raw is not None else None
 
-    events_cur = dict(
-        parse_ga4_rows(safe(ga4_call, ga4_dim_body(cs, ce, "eventName", "eventCount", 25), label="ga4.events.cur"))
-    )
-    events_prev = dict(
-        parse_ga4_rows(safe(ga4_call, ga4_dim_body(ps, pe, "eventName", "eventCount", 25), label="ga4.events.prev"))
-    )
+        def rows(start: str, end: str, dimension: str, metric: str, limit: int, label: str):
+            body = ga4_dim_body(start, end, dimension, metric, limit, country)
+            return parse_ga4_rows(safe(ga4_call, body, label=f"{prefix}.{label}"))
 
-    channels_cur = [
-        {"channel": k, "sessions": v}
-        for k, v in parse_ga4_rows(
-            safe(
-                ga4_call,
-                ga4_dim_body(cs, ce, "sessionDefaultChannelGroup", "sessions", 10),
-                label="ga4.channels.cur",
-            )
-        )
-    ]
+        def pages(start: str, end: str, which: str) -> list[dict]:
+            return [
+                {"path": k, "views": v}
+                for k, v in rows(start, end, "pagePath", "screenPageViews", 10, f"pages.{which}")
+            ]
+
+        return {
+            "totals": {"cur": totals(cs, ce, "cur"), "prev": totals(ps, pe, "prev")},
+            "top_pages": {"cur": pages(cs, ce, "cur"), "prev": pages(ps, pe, "prev")},
+            "events": {
+                "cur": dict(rows(cs, ce, "eventName", "eventCount", 25, "events.cur")),
+                "prev": dict(rows(ps, pe, "eventName", "eventCount", 25, "events.prev")),
+            },
+            "channels": {
+                "cur": [
+                    {"channel": k, "sessions": v}
+                    for k, v in rows(cs, ce, "sessionDefaultChannelGroup", "sessions", 10, "channels.cur")
+                ]
+            },
+        }
+
+    ga4_site = ga4_view("ga4", None)
+    ga4_japan = ga4_view("ga4.japan", PRIMARY_COUNTRY)
 
     # ---- GSC（確定済みの週 = gsc_weeks を使う。修正1d） ----
     raw_gsc_totals_cur = safe(gsc_call, gsc_body(gcs, gce, [], 1), label="gsc.totals.cur")
     raw_gsc_totals_prev = safe(gsc_call, gsc_body(gps, gpe, [], 1), label="gsc.totals.prev")
     gsc_totals_cur = parse_gsc_totals(raw_gsc_totals_cur) if raw_gsc_totals_cur is not None else None
     gsc_totals_prev = parse_gsc_totals(raw_gsc_totals_prev) if raw_gsc_totals_prev is not None else None
+    gsc_devices_cur = parse_gsc_devices(safe(gsc_call, gsc_body(gcs, gce, ["device"], 10), label="gsc.devices.cur"))
+    gsc_devices_prev = parse_gsc_devices(safe(gsc_call, gsc_body(gps, gpe, ["device"], 10), label="gsc.devices.prev"))
 
     gsc_queries_cur = [
         {"query": r["key"], "clicks": r["clicks"], "impressions": r["impressions"]}
@@ -655,7 +694,12 @@ def fetch_metrics(ga4_weeks: WeekWindows, gsc_weeks: WeekWindows, ga4_call, gsc_
     ga4_status = compute_source_status(
         failed_labels,
         "ga4.",
-        got_anything=bool(ga4_totals_cur is not None or top_pages_cur or events_cur or channels_cur),
+        got_anything=bool(
+            ga4_site["totals"]["cur"] is not None
+            or ga4_site["top_pages"]["cur"]
+            or ga4_site["events"]["cur"]
+            or ga4_site["channels"]["cur"]
+        ),
     )
     gsc_status = compute_source_status(
         failed_labels,
@@ -666,14 +710,12 @@ def fetch_metrics(ga4_weeks: WeekWindows, gsc_weeks: WeekWindows, ga4_call, gsc_
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "weeks": {"ga4": ga4_weeks.as_dict(), "gsc": gsc_weeks.as_dict()},
-        "ga4": {
-            "totals": {"cur": ga4_totals_cur, "prev": ga4_totals_prev},
-            "top_pages": {"cur": top_pages_cur, "prev": top_pages_prev},
-            "events": {"cur": events_cur, "prev": events_prev},
-            "channels": {"cur": channels_cur},
-        },
+        # トップレベルの totals / top_pages / events / channels はサイト全体のまま（過去の JSON と比較できるよう
+        # キーを変えない）。japan に同じ形で日本のみを持つ。
+        "ga4": {**ga4_site, "japan": ga4_japan},
         "gsc": {
             "totals": {"cur": gsc_totals_cur, "prev": gsc_totals_prev},
+            "devices": {"cur": gsc_devices_cur, "prev": gsc_devices_prev},
             "top_queries": {"cur": gsc_queries_cur, "prev": gsc_queries_prev},
             "top_pages": {"cur": gsc_pages_cur},
             "query_page": {"cur": gsc_query_page_cur},
@@ -704,6 +746,47 @@ def fetch_metrics(ga4_weeks: WeekWindows, gsc_weeks: WeekWindows, ga4_call, gsc_
 # --------------------------------------------------------------------------
 
 
+def site_reference_line(site_totals: dict | None, japan_totals: dict) -> str | None:
+    """本文（日本のみ）の下に出す、サイト全体の参考行。全体の取得に失敗した週は出さない。"""
+    if site_totals is None:
+        return None
+    line = (
+        f"・参考 サイト全体: ユーザー {fmt_int(site_totals.get('activeUsers'))}"
+        f" / セッション {fmt_int(site_totals.get('sessions'))}"
+    )
+    outside = float(site_totals.get("sessions") or 0) - float(japan_totals.get("sessions") or 0)
+    if outside > 0:
+        line += f"（日本以外 {fmt_int(outside)} セッションは機械的アクセスが大半のため本文から除外）"
+    return line
+
+
+def device_click_lines(devices: dict | None) -> list[str]:
+    """検索クリックのスマホ / PC の行。端末別データが無い週（旧 JSON）は何も出さない。"""
+    devices = devices or {}
+    cur = devices.get("cur")
+    if cur is None:
+        return []
+    prev = devices.get("prev")
+    out: list[str] = []
+    for label, key in (("スマホ", "MOBILE"), ("PC", "DESKTOP")):
+        clicks = (cur.get(key) or {}).get("clicks", 0)
+        wow = "取得失敗" if prev is None else wow_str(clicks, (prev.get(key) or {}).get("clicks", 0))
+        out.append(f"・うち{label}: {fmt_int(clicks)}（前週比 {wow}）")
+    return out
+
+
+def suspicious_pc_note(devices: dict | None) -> str | None:
+    """PC のクリック率が普通の検索では考えにくい週の注記。該当しなければ None。"""
+    pc = ((devices or {}).get("cur") or {}).get("DESKTOP") or {}
+    if pc.get("clicks", 0) < SUSPICIOUS_PC_CLICKS or pc.get("ctr", 0) < SUSPICIOUS_PC_CTR:
+        return None
+    return (
+        f"※ PC は表示 {fmt_int(pc.get('impressions'))} 回に {fmt_int(pc.get('clicks'))} クリックと、"
+        "普通の検索では考えにくい率です。自分の検索確認や自動クリックの可能性があるので、"
+        "スマホの数字で判断してください。"
+    )
+
+
 def compose_digest(metrics: dict) -> str:
     weeks = metrics.get("weeks", {})
     ga4_w = weeks.get("ga4", {})
@@ -714,6 +797,11 @@ def compose_digest(metrics: dict) -> str:
     ga4 = metrics.get("ga4", {})
     gsc = metrics.get("gsc", {})
     failed = set((metrics.get("data_quality") or {}).get("failed") or [])
+    # 本文の GA4 は日本のみを使う。日本のみの集計が無い（旧 JSON）か取得に失敗した週だけ全体に戻す。
+    use_japan = bool(ga4.get("japan")) and "ga4.japan.totals.cur" not in failed
+    ga4_body = ga4["japan"] if use_japan else ga4
+    ga4_prefix = "ga4.japan" if use_japan else "ga4"
+    scope_suffix = "・日本のみ" if use_japan else ""
 
     lines: list[str] = []
     lines.append("【めぐりび 週次アナリティクス】")
@@ -721,13 +809,13 @@ def compose_digest(metrics: dict) -> str:
     lines.append(f"（前週比: {prev_w.get('start', '?')}〜{prev_w.get('end', '?')}）")
     lines.append("")
 
-    # --- GA4 サイト全体 ---
-    gt = ga4.get("totals", {})
+    # --- GA4 ---
+    gt = ga4_body.get("totals", {})
     gc = gt.get("cur") or {}
     gp = gt.get("prev") or {}
-    ga4_cur_failed = "ga4.totals.cur" in failed
-    ga4_prev_failed = "ga4.totals.prev" in failed
-    lines.append("■ サイト全体（GA4）")
+    ga4_cur_failed = f"{ga4_prefix}.totals.cur" in failed
+    ga4_prev_failed = f"{ga4_prefix}.totals.prev" in failed
+    lines.append("■ 国内の利用（GA4・日本からのアクセスのみ）" if use_japan else "■ サイト全体（GA4）")
     lines.append(
         f"・アクティブユーザー: {fmt_metric_or_na(gc.get('activeUsers'), ga4_cur_failed)}"
         f"（前週比 {wow_str_or_na(gc.get('activeUsers'), gp.get('activeUsers'), ga4_cur_failed, ga4_prev_failed)}）"
@@ -758,6 +846,10 @@ def compose_digest(metrics: dict) -> str:
             f"（前週比 "
             f"{wow_str_or_na(gc.get('screenPageViews'), gp.get('screenPageViews'), ga4_cur_failed, ga4_prev_failed)}）"
         )
+    if use_japan:
+        reference = site_reference_line(ga4.get("totals", {}).get("cur"), gc)
+        if reference:
+            lines.append(reference)
     lines.append("")
 
     # --- Search Console ---
@@ -771,6 +863,10 @@ def compose_digest(metrics: dict) -> str:
         f"・クリック: {fmt_metric_or_na(sc.get('clicks'), gsc_cur_failed)}"
         f"（前週比 {wow_str_or_na(sc.get('clicks'), sp.get('clicks'), gsc_cur_failed, gsc_prev_failed)}）"
     )
+    if "gsc.devices.cur" in failed:
+        lines.append("・端末別クリック: 取得失敗")
+    else:
+        lines.extend(device_click_lines(gsc.get("devices")))
     lines.append(
         f"・表示回数: {fmt_metric_or_na(sc.get('impressions'), gsc_cur_failed)}"
         f"（前週比 {wow_str_or_na(sc.get('impressions'), sp.get('impressions'), gsc_cur_failed, gsc_prev_failed)}）"
@@ -800,11 +896,16 @@ def compose_digest(metrics: dict) -> str:
         f"〜{format_md(gsc_cur_w.get('end', cur_w.get('end', '')))}"
         "（検索データは数日遅れで確定するため、GA4の週とはズレます）"
     )
+    pc_note = suspicious_pc_note(gsc.get("devices"))
+    if pc_note:
+        lines.append(pc_note)
     lines.append("")
 
     # --- 今週のハイライト ---
     lines.append("■ 今週のハイライト")
-    pg = top_growth(ga4.get("top_pages", {}).get("cur"), ga4.get("top_pages", {}).get("prev"), "path", "views")
+    pg = top_growth(
+        ga4_body.get("top_pages", {}).get("cur"), ga4_body.get("top_pages", {}).get("prev"), "path", "views"
+    )
     if pg:
         item, delta = pg
         lines.append(f"・最も伸びたページ: {item.get('path')}（+{fmt_int(delta)}PV）")
@@ -831,17 +932,17 @@ def compose_digest(metrics: dict) -> str:
         lines.append("")
 
     # --- 人気ページ TOP5 ---
-    top_pages = (ga4.get("top_pages", {}).get("cur") or [])[:5]
+    top_pages = (ga4_body.get("top_pages", {}).get("cur") or [])[:5]
     if top_pages:
-        lines.append("■ 人気ページ TOP5（PV）")
+        lines.append(f"■ 人気ページ TOP5（PV{scope_suffix}）")
         for i, row in enumerate(top_pages, 1):
             lines.append(f"{i}. {row.get('path')} … {fmt_int(row.get('views'))}")
         lines.append("")
 
     # --- 流入チャネル ---
-    channels = (ga4.get("channels", {}).get("cur") or [])[:5]
+    channels = (ga4_body.get("channels", {}).get("cur") or [])[:5]
     if channels:
-        lines.append("■ 流入チャネル（セッション）")
+        lines.append(f"■ 流入チャネル（セッション{scope_suffix}）")
         for row in channels:
             lines.append(f"・{row.get('channel')}: {fmt_int(row.get('sessions'))}")
         lines.append("")
@@ -850,11 +951,11 @@ def compose_digest(metrics: dict) -> str:
     # 2026-08-26 計測レビュー対応（第2ラウンド・修正6）: report_read（旧名）は表示専用で
     # report_view へ合算する（生JSON側の events dict はここでは変更しない、上の metrics には
     # 内訳がそのまま残る）。
-    events_cur = canonical_events_for_display(ga4.get("events", {}).get("cur", {}) or {})
-    events_prev = canonical_events_for_display(ga4.get("events", {}).get("prev", {}) or {})
+    events_cur = canonical_events_for_display(ga4_body.get("events", {}).get("cur", {}) or {})
+    events_prev = canonical_events_for_display(ga4_body.get("events", {}).get("prev", {}) or {})
     shown = [(name, events_cur[name]) for name in KNOWN_CUSTOM_EVENTS if name in events_cur]
     if shown:
-        lines.append("■ イベント利用状況（サイト内アクション）")
+        lines.append(f"■ イベント利用状況（サイト内アクション{scope_suffix}）")
         for name, cnt in shown:
             lines.append(f"・{name}: {fmt_int(cnt)}（前週比 {wow_str(cnt, events_prev.get(name))}）")
         lines.append("")

@@ -266,7 +266,8 @@ def test_fetch_metrics_tolerates_partial_failure():
     # 落ちたのは channels だけ。他は揃い、warnings と data_quality.failed の両方に記録が残る。
     assert m["ga4"]["channels"]["cur"] == []
     assert any("ga4.channels.cur" in w for w in m["warnings"])
-    assert m["data_quality"]["failed"] == ["ga4.channels.cur"]
+    # 同じ次元を使う「日本のみ」のクエリも一緒に落ちる。どちらも failed に名前が残る。
+    assert m["data_quality"]["failed"] == ["ga4.channels.cur", "ga4.japan.channels.cur"]
     assert m["ga4"]["totals"]["cur"]["activeUsers"] == 1234.0
     # 部分データでも digest は組める。
     digest = awr.compose_digest(m)
@@ -812,6 +813,168 @@ def test_compose_digest_does_not_claim_report_is_private():
         assert "docs/ANALYTICS_SETUP.md" in digest
         # LINE 送信の上限内に収まったまま注記が残っている（末尾切り捨てで消えていない）。
         assert len(digest) <= awr.DIGEST_MAX_CHARS
+
+
+# --------------------------------------------------------------------------
+# 2026-11-10: 機械的アクセスと不自然な PC クリックで、週報が偽の急増を出さないこと（数値はすべて合成）
+# --------------------------------------------------------------------------
+
+
+def _fixture_with_japan() -> dict:
+    m = _fixture_metrics()
+    m["ga4"]["totals"]["cur"] = {"activeUsers": 40, "sessions": 45, "screenPageViews": 80}
+    m["ga4"]["totals"]["prev"] = {"activeUsers": 10, "sessions": 12, "screenPageViews": 30}
+    m["ga4"]["events"]["cur"]["report_view"] = 5  # 機械的アクセスだけが出したイベント
+    m["ga4"]["japan"] = {
+        "totals": {
+            "cur": {"activeUsers": 20, "sessions": 25, "screenPageViews": 60},
+            "prev": {"activeUsers": 10, "sessions": 12, "screenPageViews": 30},
+        },
+        "top_pages": {"cur": [{"path": "/store/omiya", "views": 9}], "prev": [{"path": "/store/omiya", "views": 3}]},
+        "events": {"cur": {"store_view": 7}, "prev": {"store_view": 7}},
+        "channels": {"cur": [{"channel": "Organic Search", "sessions": 19}]},
+    }
+    return m
+
+
+def _with_devices(m: dict, mobile: int = 18, pc: int = 10, prev_mobile: int = 20, prev_pc: int = 0) -> dict:
+    def row(clicks: int, impressions: int) -> dict:
+        return {"clicks": clicks, "impressions": impressions, "ctr": clicks / impressions, "position": 12.0}
+
+    m["gsc"]["devices"] = {
+        "cur": {"MOBILE": row(mobile, 300), "DESKTOP": row(pc, 18)},
+        "prev": {"MOBILE": row(prev_mobile, 280), "DESKTOP": row(prev_pc, 20)},
+    }
+    return m
+
+
+def test_ga4_bodies_filter_by_country_only_when_asked():
+    assert "dimensionFilter" not in awr.ga4_totals_body("2026-07-06", "2026-07-12")
+    assert "dimensionFilter" not in awr.ga4_dim_body("2026-07-06", "2026-07-12", "pagePath", "screenPageViews")
+    expected = {"filter": {"fieldName": "country", "stringFilter": {"value": "Japan"}}}
+    assert awr.ga4_totals_body("2026-07-06", "2026-07-12", "Japan")["dimensionFilter"] == expected
+    body = awr.ga4_dim_body("2026-07-06", "2026-07-12", "pagePath", "screenPageViews", 10, "Japan")
+    assert body["dimensionFilter"] == expected
+
+
+def test_fetch_metrics_keeps_site_totals_and_adds_japan_view():
+    def fake_ga4(body: dict) -> dict:
+        if not body.get("dimensions") and "dimensionFilter" in body:
+            return {
+                "metricHeaders": [{"name": "activeUsers"}, {"name": "sessions"}, {"name": "screenPageViews"}],
+                "rows": [{"metricValues": [{"value": "22"}, {"value": "26"}, {"value": "80"}]}],
+            }
+        return _fake_ga4(body)
+
+    now = datetime(2026, 7, 13, 9, 0, tzinfo=JST)
+    m = awr.fetch_metrics(awr.last_full_week(now), awr.last_confirmed_week(now), fake_ga4, _fake_gsc)
+    # 全体のキーは過去の JSON と同じ場所のまま。
+    assert m["ga4"]["totals"]["cur"]["activeUsers"] == 1234.0
+    assert m["ga4"]["japan"]["totals"]["cur"]["activeUsers"] == 22.0
+    assert m["ga4"]["japan"]["totals"]["prev"]["sessions"] == 26.0
+    assert m["ga4"]["japan"]["top_pages"]["cur"][0]["path"] == "/store/shibuya"
+    assert m["ga4"]["japan"]["events"]["cur"]["store_view"] == 900.0
+    assert m["data_quality"]["failed"] == []
+
+
+def test_fetch_metrics_collects_search_clicks_by_device():
+    def fake_gsc(body: dict) -> dict:
+        if body.get("dimensions") == ["device"]:
+            return {
+                "rows": [
+                    {"keys": ["MOBILE"], "clicks": 30, "impressions": 900, "ctr": 0.033, "position": 9.0},
+                    {"keys": ["DESKTOP"], "clicks": 2, "impressions": 50, "ctr": 0.04, "position": 12.0},
+                ]
+            }
+        return _fake_gsc(body)
+
+    now = datetime(2026, 7, 13, 9, 0, tzinfo=JST)
+    m = awr.fetch_metrics(awr.last_full_week(now), awr.last_confirmed_week(now), _fake_ga4, fake_gsc)
+    assert m["gsc"]["devices"]["cur"]["MOBILE"]["clicks"] == 30.0
+    assert m["gsc"]["devices"]["prev"]["DESKTOP"]["impressions"] == 50.0
+
+
+def test_device_fetch_failure_is_not_shown_as_zero():
+    def fake_gsc(body: dict) -> dict:
+        if body.get("dimensions") == ["device"]:
+            raise RuntimeError("boom")
+        return _fake_gsc(body)
+
+    now = datetime(2026, 7, 13, 9, 0, tzinfo=JST)
+    m = awr.fetch_metrics(awr.last_full_week(now), awr.last_confirmed_week(now), _fake_ga4, fake_gsc)
+    assert m["gsc"]["devices"]["cur"] is None
+    digest = awr.compose_digest(m)
+    assert "端末別クリック: 取得失敗" in digest
+    assert "うちスマホ" not in digest
+
+
+def test_compose_digest_uses_japan_numbers_in_body():
+    digest = awr.compose_digest(_fixture_with_japan())
+    assert "■ 国内の利用（GA4・日本からのアクセスのみ）" in digest
+    assert "アクティブユーザー: 20（前週比 +100.0% ↑）" in digest
+    assert "アクティブユーザー: 40" not in digest
+    assert "参考 サイト全体: ユーザー 40 / セッション 45" in digest
+    assert "日本以外 20 セッション" in digest
+    # ハイライト・人気ページ・チャネル・イベントも日本のみから作る。
+    assert "最も伸びたページ: /store/omiya（+6PV）" in digest
+    assert "■ 人気ページ TOP5（PV・日本のみ）" in digest
+    assert "1. /store/omiya … 9" in digest
+    assert "/store/shibuya …" not in digest
+    assert "・Organic Search: 19" in digest
+    assert "・store_view: 7（前週比 +0.0% →）" in digest
+    assert "report_view" not in digest
+
+
+def test_compose_digest_omits_outside_note_when_no_outside_sessions():
+    m = _fixture_with_japan()
+    m["ga4"]["totals"]["cur"] = dict(m["ga4"]["japan"]["totals"]["cur"])
+    digest = awr.compose_digest(m)
+    assert "参考 サイト全体: ユーザー 20 / セッション 25" in digest
+    assert "日本以外" not in digest
+
+
+def test_compose_digest_falls_back_to_site_numbers_when_japan_query_failed():
+    m = _fixture_with_japan()
+    m["ga4"]["japan"]["totals"]["cur"] = None
+    m["data_quality"]["failed"] = ["ga4.japan.totals.cur"]
+    m["warnings"] = ["ga4.japan.totals.cur: boom"]
+    digest = awr.compose_digest(m)
+    assert "■ サイト全体（GA4）" in digest
+    assert "アクティブユーザー: 40" in digest
+    assert "国内の利用" not in digest
+    assert "日本のみ" not in digest
+    assert "ga4.japan.totals.cur" in digest  # どの集計が落ちたかは注記に残る
+
+
+def test_compose_digest_shows_search_clicks_by_device():
+    digest = awr.compose_digest(_with_devices(_fixture_metrics()))
+    assert "・うちスマホ: 18（前週比 -10.0% ↓）" in digest
+    assert "・うちPC: 10（前週比 新規）" in digest
+
+
+def test_compose_digest_flags_unnatural_pc_click_rate():
+    digest = awr.compose_digest(_with_devices(_fixture_metrics()))
+    assert "PC は表示 18 回に 10 クリック" in digest
+    assert "スマホの数字で判断してください" in digest
+
+
+@pytest.mark.parametrize("clicks, impressions", [(4, 8), (20, 400)])
+def test_compose_digest_does_not_flag_normal_pc_clicks(clicks, impressions):
+    # 4 件はクリック数の下限未満、20/400 は CTR 5% で普通の範囲。
+    m = _with_devices(_fixture_metrics())
+    m["gsc"]["devices"]["cur"]["DESKTOP"] = {
+        "clicks": clicks,
+        "impressions": impressions,
+        "ctr": clicks / impressions,
+        "position": 12.0,
+    }
+    assert "普通の検索では考えにくい" not in awr.compose_digest(m)
+
+
+def test_compose_digest_old_json_without_devices_has_no_device_lines():
+    digest = awr.compose_digest(_fixture_metrics())
+    assert "うちスマホ" not in digest
+    assert "端末別クリック" not in digest
 
 
 def _fixture_metrics_without_gsc() -> dict:
